@@ -1,0 +1,80 @@
+metadata:
+  name: ospf-multi-process-3router
+  description: >
+    Generic 3-router topology for a few OSPF multi-process checks derived from
+    Cisco's "Redistribute OSPF Among Different OSPF Processes" article.
+  source:
+    title: Redistribute OSPF Among Different OSPF Processes
+    url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/4170-ospfprocesses.html
+
+routers:
+  r1:
+    mgmt_ip: 192.0.2.11
+    username: admin
+    password: admin
+    prompt: "R1#"
+    port: 22
+    timeout: 20
+    role: domain1-internal
+    loopback: 10.1.1.1/32
+  r2:
+    mgmt_ip: 192.0.2.12
+    username: admin
+    password: admin
+    prompt: "R2#"
+    port: 22
+    timeout: 20
+    role: redistribution-point-a
+    loopback: 10.2.2.2/32
+  r3:
+    mgmt_ip: 192.0.2.13
+    username: admin
+    password: admin
+    prompt: "R3>"
+    port: 22
+    timeout: 20
+    role: redistribution-point-b
+    loopback: 10.3.3.3/32
+
+links:
+  - name: domain1-r1-r2
+    endpoints:
+      - "r1:GigabitEthernet0/0"
+      - "r2:GigabitEthernet0/0"
+    ospf_process: 1
+    subnet: 10.0.12.0/30
+  - name: domain1-r1-r3
+    endpoints:
+      - "r1:GigabitEthernet0/1"
+      - "r3:GigabitEthernet0/0"
+    ospf_process: 1
+    subnet: 10.0.13.0/30
+  - name: domain2-r2-r3
+    endpoints:
+      - "r2:GigabitEthernet0/1"
+      - "r3:GigabitEthernet0/1"
+    ospf_process: 2
+    subnet: 10.0.23.0/30
+
+scenarios:
+  - name: single_redistribution_point
+    type: single_point
+    redistribution_router: r2
+    process_a: 1
+    process_b: 2
+    notes: >
+      Derived from the "A Single Redistribution Point" section. This is only a
+      config presence check on the designated redistribution router.
+
+  - name: dual_redistribution_with_match_internal
+    type: dual_point_match_internal
+    border_router:
+      - r2
+      - r3
+    process_a: 1
+    process_b: 2
+    expected_external_distance: 200
+    notes: >
+      Derived from the "Use the Match Internal Keyword While Redistributing"
+      section. This validates `match internal` plus the optional external
+      distance configuration.
